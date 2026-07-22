@@ -1,0 +1,17 @@
+# 必需依赖
+youtube-transcript-api>=1.0.0     # 抓取 YouTube 字幕
+deep-translator>=1.11.4           # 免费 Google 翻译（无需 API Key）
+python-docx>=1.1.0                # 生成 Word 文档
+requests>=2.31.0                  # 调用免费词典 API
+
+# 网页版（python app.py）
+Flask>=3.0.0
+
+# 语音朗读（在线男声，推荐；无需 API Key）
+edge-tts>=6.1.9
+
+# 可选：备用字幕抓取方案（当 youtube-transcript-api 被限制时）
+yt-dlp>=2024.1.0
+
+# 可选：离线朗读备用方案（--offline-tts，Windows 使用系统 SAPI5 男声）
+pyttsx3>=2.90
