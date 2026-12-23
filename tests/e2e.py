@@ -20,6 +20,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 COMMAND = sys.argv[1:]
 SPEECH = os.environ.get("E2E_SPEECH", "https://archive.org/details/Election_Ads")
@@ -84,7 +85,10 @@ os.environ.setdefault("STUDY_DATA", tempfile.mkdtemp(prefix="english-study-test-
 print("data:", os.environ["STUDY_DATA"])
 
 begin = time.time()
-code, BASE, err = launch("--no-browser")
+with ThreadPoolExecutor(4) as pool:                 # 用户等不及，连点了四下图标
+    results = list(pool.map(lambda _: launch("--no-browser"), range(4)))
+code, BASE, err = results[0]
+check("连点四次只启动一个", all(r[0] == 0 and r[1] == BASE for r in results), [r[:2] for r in results])
 check("启动", code == 0 and BASE.startswith("http://127.0.0.1:"), f"{BASE} {time.time() - begin:.1f}s {err}")
 if failures:
     log = os.path.join(os.environ["STUDY_DATA"], "logs", "app.log")

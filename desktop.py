@@ -13,6 +13,7 @@ desktop.py
 服务只监听本机 127.0.0.1。你的笔记和模型放在系统的应用数据目录里，卸载程序不会删除。
 """
 
+import contextlib
 import json
 import os
 import secrets
@@ -101,6 +102,28 @@ def show_error(message):
         pass
 
 
+@contextlib.contextmanager
+def _one_at_a_time(timeout=100):
+    """第一次启动较慢，用户常会多点几下图标：后来的等前一个启动好，不重复启动。进程一结束，锁自动释放。"""
+    with open(os.path.join(DATA, "start.lock"), "a+b") as fh:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                if sys.platform == "win32":
+                    import msvcrt
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except (BlockingIOError, PermissionError):
+                time.sleep(0.2)
+            except OSError:                         # 个别网络磁盘不支持文件锁
+                break
+        yield
+
+
 def start_server():
     os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
     options = {"creationflags": 0x00000208} if sys.platform == "win32" else {"start_new_session": True}
@@ -110,20 +133,29 @@ def start_server():
                                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=DATA, **options)
 
 
-def open_app(show=True):
-    base = running()
-    if not base:
-        try:
-            proc = start_server()
-        except OSError as exc:
-            show_error(f"程序没能启动：{exc}")
-            return 1
+def _start_and_wait():
+    with _one_at_a_time():
+        base = running()
+        if base:
+            return base
+        proc = start_server()
         deadline = time.monotonic() + 90            # 第一次启动时杀毒软件会逐个扫描文件，可能较慢
         while not base and time.monotonic() < deadline:
             time.sleep(0.2)
             base = running()
             if not base and proc.poll() is not None:
                 break
+        return base
+
+
+def open_app(show=True):
+    base = running()
+    if not base:
+        try:
+            base = _start_and_wait()
+        except OSError as exc:
+            show_error(f"程序没能启动：{exc}")
+            return 1
         if not base:
             show_error(f"程序没能启动。请把这个日志文件发给开发者：\n{LOG_FILE}")
             return 1
