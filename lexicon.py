@@ -205,7 +205,8 @@ keep in mind=记住
 let down=使失望
 let alone=更不用说
 slow down=慢下来
-calm down=冷静下来""".split("\n"))
+calm down=冷静下来
+pull out=拿出，掏出；撤出""".split("\n"))
 
 # 有考试标签但对学习没有意义的词
 _WORD_SKIP = {"okay", "best", "blah", "yeah", "gonna", "wanna", "vocab", "hello", "hence", "stuff", "damn"}

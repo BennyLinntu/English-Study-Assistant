@@ -4,7 +4,7 @@ name: build
 on:
   push:
     branches: ["claude/**"]
-    paths-ignore: ["**.md", "site/**"]
+    paths-ignore: ["**.md", "site/**", "!site/public/install.sh"]
   workflow_dispatch:
 
 permissions:
@@ -105,6 +105,15 @@ jobs:
             app="$HOME/.local/share/english-study"; data="$HOME/.local/share/english-study-data"; exe="$HOME/.local/bin/english-study"
           fi
           python tests/e2e.py "$exe"
+
+          if [ "$RUNNER_OS" = Linux ]; then
+            echo "--- bare Debian and Fedora: no extra libraries installed"
+            for image in debian:12-slim fedora:latest; do
+              docker run --rm -v "$app:/app:ro" "$image" sh -ec '. /etc/os-release; echo "$PRETTY_NAME"
+                /app/runtime/bin/python3 -I -B -c "import ssl, sqlite3, ctranslate2, onnxruntime, av, faster_whisper, yt_dlp, curl_cffi, edge_tts, flask, docx, lxml.etree; print(\"modules ok\")"
+                /app/app/vendor/llama/llama-server --version'
+            done
+          fi
 
           echo "--- start it, then upgrade while running"
           if [ "$RUNNER_OS" = macOS ]; then open "$app" --args --no-browser; else "$exe" --no-browser; fi

@@ -55,7 +55,7 @@ detect() {
       glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null | cut -d' ' -f2 || true)
       [ -n "$glibc" ] || die "需要 glibc 的 Linux（Ubuntu、Debian、Fedora 等）/ a glibc-based Linux is required"
       minor=$(printf '%s' "$glibc" | cut -d. -f2)
-      if [ "${glibc%%.*}" -eq 2 ] && [ "$minor" -lt 28 ]; then die "系统太旧，需要 glibc 2.28 以上 / glibc 2.28 or later is required"; fi
+      if [ "${glibc%%.*}" -eq 2 ] && [ "$minor" -lt 34 ]; then die "系统太旧，需要 Ubuntu 22.04、Debian 12 或同期以上 / your system is too old: Ubuntu 22.04, Debian 12 or newer is required"; fi
       name=linux ;;
     *) die "这个脚本用于 macOS 和 Linux。Windows 请到 $SITE 下载安装程序 / On Windows, download the installer from $SITE" ;;
   esac

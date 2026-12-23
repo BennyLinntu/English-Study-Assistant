@@ -46,6 +46,29 @@ def latest_txt(found):
     return "".join(f"{k} {os.path.basename(p)} {os.path.getsize(p)} {sha256(p)}\n" for k, p in found.items())
 
 
+# 只写真正测过的，改动测试范围时同步更新
+TESTED = {
+    "zh": "每个版本发布前，我们都会在 Windows、苹果芯片 Mac、Intel Mac、Linux x64 和 Linux ARM64 上真实安装并完整用一遍。"
+          "显卡加速在 NVIDIA 显卡和 Intel 核显上实测过，AMD 显卡还没有实测；显卡用不了时会自动改用处理器。",
+    "en": "Before each release we install and use the app on Windows, Apple-chip Mac, Intel Mac, Linux x64 and Linux ARM64. "
+          "Graphics acceleration has been tested on NVIDIA and Intel built-in graphics, but not yet on AMD. "
+          "If the graphics card can't be used, the app switches to the processor.",
+}
+
+
+def write_page(files):
+    with open(os.path.join(ROOT, "site", "index.template.html"), encoding="utf-8") as fh:
+        page = fh.read()
+    values = {"version": VERSION, "tested.zh": TESTED["zh"], "tested.en": TESTED["en"],
+              "sums": "".join(f"<li>{name}<br />{f['sha256']}</li>" for name, f in files.items())}
+    for name, f in files.items():
+        values[f["target"] + ".name"] = name
+        values[f["target"] + ".mb"] = str(round(f["size"] / 1e6))
+    page = re.sub(r"\{\{([\w.-]+)\}\}", lambda m: values[m[1]], page)
+    with open(os.path.join(PUBLIC, "index.html"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(page)
+
+
 def publish(found):
     missing = [k for k in ORDER if k not in found]
     if missing:
@@ -71,6 +94,7 @@ def publish(found):
                                                  for n, f in files.items()}}, fh, indent=2)
     with open(os.path.join(PUBLIC, "latest.txt"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(latest_txt(found))
+    write_page(files)
     print(json.dumps(files, indent=2))
 
 

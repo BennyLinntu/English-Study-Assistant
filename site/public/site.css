@@ -1,0 +1,95 @@
+/* 和软件同一套样子：白纸、蓝黑墨水、荧光笔，旁注写在右边 */
+:root {
+  --ink: #1b2438; --soft: #56617a; --paper: #fff; --desk: #e6ebf1; --rule: #c9d4e4; --pen: #2743a6;
+  --hl-ielts: #d9c8ff; --hl-ext: #d5dce5; --hl-phrase: #ffe866;
+  --reading: "Sitka Text", Charter, "Iowan Old Style", Georgia, serif;
+  --ui: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 16px/1.7 var(--ui); }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--pen); }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 2px; }
+.hint { color: var(--soft); font-size: 14px; }
+
+.bar { display: flex; align-items: center; gap: 10px; max-width: 1080px; margin: 0 auto; padding: 18px 28px; }
+.brand { font-weight: 700; }
+.lang { margin-left: auto; display: flex; gap: 14px; }
+.lang button { border: 0; background: none; padding: 4px 0; font-size: 14px; color: var(--soft); border-bottom: 2px solid transparent; }
+.lang button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
+
+main { max-width: 1080px; margin: 0 auto; padding: 36px 28px 72px; }
+h1 { font-size: clamp(30px, 4.6vw, 50px); line-height: 1.25; letter-spacing: -.01em; max-width: 17em; text-wrap: balance; }
+h2 { font-size: 26px; line-height: 1.35; margin-bottom: 14px; }
+.lead { margin-top: 18px; font-size: 18px; max-width: 40em; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 26px; }
+.primary { background: var(--pen); color: #fff; font-weight: 600; text-decoration: none; padding: 13px 26px; border-radius: 5px; }
+.primary:hover { background: #1d3486; }
+.hero .hint { margin-top: 12px; min-height: 24px; }
+
+/* 讲义 */
+.sheet { margin-top: 40px; background: var(--paper); border-radius: 4px; box-shadow: 0 18px 40px -24px rgba(27, 36, 56, .45); display: grid; grid-template-columns: 1fr 290px; }
+.pens { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 40px; border-bottom: 1px solid var(--rule); }
+.text { padding: 32px 40px 36px; }
+.text .en { font: 21px/1.85 var(--reading); }
+.text .zh { margin-top: 14px; color: var(--soft); }
+.mine { margin-top: 18px; padding: 0 6px 4px; color: var(--pen); border-bottom: 1px solid var(--rule); font-size: 15px; }
+.margin { border-left: 1px solid var(--rule); padding: 34px 28px; display: grid; gap: 16px; align-content: start; font-size: 14px; }
+.margin dt { font: 600 16px/1.6 var(--reading); }
+.margin dd { color: var(--soft); }
+.ipa { font-weight: 400; font-size: 14px; color: var(--soft); }
+.hl { color: inherit; border: 0; padding: 0 .2em; border-radius: .3em .15em .35em .2em; background: linear-gradient(177deg, transparent 8%, var(--c) 12%, var(--c) 90%, transparent 95%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hl.ielts { --c: var(--hl-ielts); } .hl.ext { --c: var(--hl-ext); } .hl.phrase { --c: var(--hl-phrase); }
+.pens .hl { padding: 3px 12px; font-size: 14px; }
+.pens .hl[aria-pressed="false"] { background: none; color: var(--soft); text-decoration: line-through; }
+.sheet.no-ielts .hl.ielts:not(button), .sheet.no-ext .hl.ext:not(button), .sheet.no-phrase .hl.phrase:not(button) { background: none; }
+
+section:not(.hero) { margin-top: 72px; }
+.what ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 48px; }
+.what strong { display: block; }
+.what li span { color: var(--soft); }
+
+/* 下载 */
+.os { display: grid; grid-template-columns: 150px 1fr; gap: 8px 28px; padding: 28px 0; border-top: 1px solid var(--rule); }
+#download .hint { margin-bottom: 22px; }
+.os h3 { font-size: 21px; line-height: 1.5; }
+.os p + p, .os p + .command, .command + p, .os details { margin-top: 12px; }
+.os.yours h3::after { content: attr(data-yours); display: block; font-size: 13px; font-weight: 400; color: var(--soft); }
+.get { display: inline-flex; align-items: baseline; gap: 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 5px; padding: 10px 18px; text-decoration: none; font-weight: 600; }
+.get:hover { border-color: var(--pen); }
+.get small { font-weight: 400; color: var(--soft); }
+.gets { display: flex; flex-wrap: wrap; gap: 12px; }
+.command { display: flex; align-items: stretch; background: var(--ink); color: #fff; border-radius: 5px; max-width: 720px; }
+.command code { flex: 1; min-width: 0; overflow-x: auto; padding: 12px 16px; font: 14px/1.6 ui-monospace, Consolas, Menlo, monospace; white-space: nowrap; }
+.command button { border: 0; border-left: 1px solid rgba(255, 255, 255, .2); background: none; color: #fff; padding: 0 18px; font-size: 14px; white-space: nowrap; }
+.command button:hover { background: rgba(255, 255, 255, .1); }
+.command :focus-visible { outline-color: #fff; outline-offset: -3px; }
+details summary { cursor: pointer; color: var(--pen); width: fit-content; }
+details p { margin-top: 8px; max-width: 46em; color: var(--soft); }
+
+.scroll { overflow-x: auto; margin: 18px 0 14px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; background: var(--paper); border-radius: 4px; }
+th, td { text-align: left; padding: 12px 20px; border-top: 1px solid var(--rule); font-weight: 400; vertical-align: top; }
+thead th { border-top: 0; color: var(--soft); font-size: 14px; }
+tbody th { font-weight: 600; }
+
+.faq details { border-top: 1px solid var(--rule); padding: 14px 0; }
+.faq summary { color: var(--ink); font-weight: 600; }
+.faq .command { margin-top: 10px; }
+.sums { margin-top: 8px; font: 13px/1.7 ui-monospace, Consolas, Menlo, monospace; color: var(--soft); overflow-wrap: anywhere; }
+.sums li + li { margin-top: 8px; }
+footer { max-width: 1080px; margin: 0 auto; padding: 24px 28px 48px; font-size: 14px; }
+
+@media (max-width: 760px) {
+  main { padding: 16px 18px 48px; } .bar, footer { padding-left: 18px; padding-right: 18px; }
+  .lead { font-size: 16px; }
+  .sheet { grid-template-columns: 1fr; margin-top: 28px; }
+  .pens { padding: 12px 20px; } .text { padding: 22px 20px 24px; } .text .en { font-size: 18px; }
+  .margin { border-left: 0; border-top: 1px solid var(--rule); padding: 20px; }
+  .what ul, .os { grid-template-columns: 1fr; }
+  section:not(.hero) { margin-top: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

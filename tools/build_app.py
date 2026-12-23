@@ -13,6 +13,7 @@ import glob
 import os
 import platform
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -172,6 +173,8 @@ def write_licenses(runtime, dest):
                  "Full licence texts are in runtime/ next to each package. Sources are at the linked pages.\n\n"
                  f"Python {PYTHON} (python-build-standalone): PSF-2.0  https://github.com/astral-sh/python-build-standalone\n"
                  f"llama.cpp {fetch_engine.TAG}: MIT  https://github.com/ggml-org/llama.cpp\n"
+                 + ("GCC libgomp: GPL-3.0 with GCC Runtime Library Exception  https://gcc.gnu.org/\n"
+                    "OpenSSL: Apache-2.0  https://www.openssl.org/\n" if TARGET == "linux-x64" else "") +
                  "ECDICT (trimmed): MIT  https://github.com/skywind3000/ECDICT\n"
                  "FFmpeg libraries (inside av): LGPL/GPL  https://github.com/PyAV-Org/pyav-ffmpeg\n\n" + listing)
 
@@ -188,10 +191,12 @@ def stage():
         else:
             shutil.copy2(src, app)
     engine = os.path.join(app, "vendor", "llama")
-    if SYSTEM == "macos":
+    if SYSTEM == "macos" or TARGET == "linux-arm64":
         build_engine_from_source(engine)
     else:
         fetch_engine.install(engine)
+    if TARGET == "linux-x64":
+        add_linux_libraries(engine)
     if WINDOWS:
         add_msvc_runtime(runtime, engine)
         check_windows_dlls()
@@ -207,11 +212,21 @@ def stage():
     print(f"stage: {size / 1e6:.0f} MB")
 
 
+def add_linux_libraries(dest):
+    """引擎依赖这几个系统库，精简的发行版不一定装了，随包带上（不带 libstdc++，会和显卡驱动冲突）。"""
+    listing = subprocess.run(["/sbin/ldconfig", "-p"], check=True, capture_output=True, text=True).stdout
+    for name in ("libgomp.so.1", "libssl.so.3", "libcrypto.so.3"):
+        path = next(line.split("=> ")[1] for line in listing.splitlines() if line.strip().startswith(name + " "))
+        shutil.copy2(os.path.realpath(path), os.path.join(dest, name))
+
+
 def build_engine_from_source(dest):
-    """官方没有 Intel Mac 的现成版本，M 系列的又只支持较新的系统，所以两种都自己编译。"""
+    """没有合用的官方版本时自己编译：Intel Mac 没有；M 系列和 Linux ARM 的只支持很新的系统。"""
     src, out = os.path.join(BUILD, "llama.cpp"), os.path.join(BUILD, "llama-build")
     if not os.path.isdir(src):
         run("git", "clone", "--depth", "1", "--branch", fetch_engine.TAG, "https://github.com/ggml-org/llama.cpp", src)
+    if SYSTEM == "linux":
+        return _build_engine_linux_arm(src, out, dest)
     arm = TARGET.endswith("arm64")
     run("cmake", "-S", src, "-B", out, "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_SHARED_LIBS=OFF", "-DGGML_NATIVE=OFF",
         f"-DCMAKE_OSX_DEPLOYMENT_TARGET={MACOS_MIN}", f"-DGGML_METAL={'ON' if arm else 'OFF'}",
@@ -220,7 +235,28 @@ def build_engine_from_source(dest):
     run("cmake", "--build", out, "--config", "Release", "-j", str(os.cpu_count() or 4), "--target", "llama-server")
     os.makedirs(dest)
     shutil.copy2(os.path.join(out, "bin", "llama-server"), dest)
+    shutil.copy2(os.path.join(src, "LICENSE"), dest)
     run("strip", "-x", os.path.join(dest, "llama-server"))
+
+
+def _build_engine_linux_arm(src, out, dest):
+    """只用 CPU；树莓派到服务器各档指令集各编一份，运行时自动挑。"""
+    cmake = os.path.join(src, "ggml", "src", "CMakeLists.txt")
+    with open(cmake, encoding="utf-8") as fh:
+        text = fh.read()
+    with open(cmake, "w", encoding="utf-8") as fh:      # SME 要 GCC 14，Ubuntu 22.04 上没有
+        fh.write(re.sub(r"(?m)^\s*ggml_add_cpu_backend_variant\(armv9.*\n", "", text))
+    run("cmake", "-S", src, "-B", out, "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_SHARED_LIBS=ON", "-DGGML_NATIVE=OFF",
+        "-DGGML_BACKEND_DL=ON", "-DGGML_CPU_ALL_VARIANTS=ON", "-DGGML_OPENMP=OFF", "-DLLAMA_OPENSSL=OFF",
+        "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF",
+        "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON", "-DCMAKE_INSTALL_RPATH=$ORIGIN")
+    run("cmake", "--build", out, "-j", str(os.cpu_count() or 4), "--target", "llama-server")
+    shutil.copytree(os.path.join(out, "bin"), dest, symlinks=True, ignore=fetch_engine._unneeded)
+    files = [os.path.join(dest, f) for f in os.listdir(dest) if not os.path.islink(os.path.join(dest, f))]
+    run("strip", "--strip-unneeded", *files)
+    if not any("ggml-cpu-armv8" in f for f in files):
+        raise SystemExit("没有编出 CPU 后端")
+    shutil.copy2(os.path.join(src, "LICENSE"), dest)
 
 
 # --------------------------------------------------------------------------- #

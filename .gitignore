@@ -20,6 +20,7 @@ ENV/
 /site/public/chunks/
 /site/public/latest.txt
 /site/public/version.json
+/site/public/index.html
 /site/manifest.json
 /site/.wrangler/
 node_modules/

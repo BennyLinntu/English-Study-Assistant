@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英语学习助手 English Study：粘贴视频链接，得到双语笔记</title>
+  <meta name="description" content="粘贴 YouTube、B站或 TED 链接，得到逐句对照、按级别标好颜色的双语笔记。免费的桌面软件，支持 Windows、Mac 和 Linux。" />
+  <link rel="canonical" href="https://englishstudy.roboticsainz.com/" />
+  <link rel="icon" href="/favicon.png" />
+  <link rel="stylesheet" href="/site.css" />
+</head>
+<body>
+  <header class="bar">
+    <img src="/icon.png" alt="" width="32" height="32" />
+    <span class="brand" data-en="English Study">英语学习助手</span>
+    <div class="lang" id="lang">
+      <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1 data-en="Paste a video link, get bilingual notes with the key points highlighted">粘贴视频链接，得到一份划好重点的双语笔记</h1>
+      <p class="lead" data-en="Works with YouTube, Bilibili, TED and more. A free desktop app: no account, no API key, and your notes stay on your computer.">支持 YouTube、B站、TED 等网站。免费的桌面软件，不用注册，也不用 API Key，笔记只存在你自己的电脑上。</p>
+      <p class="cta">
+        <a class="primary" id="main" href="#download" data-en="Download">下载</a>
+        <a id="others" href="#download" data-en="All systems">全部系统</a>
+      </p>
+      <p class="hint" id="mainNote"></p>
+    </section>
+
+    <!-- 程序真实产出的样子：例句由我们撰写，标注来自程序 -->
+    <figure class="sheet" id="sheet">
+      <div class="pens" role="group" aria-label="颜色">
+        <button type="button" class="hl ielts" data-pen="ielts" aria-pressed="true">雅思/托福</button>
+        <button type="button" class="hl ext" data-pen="ext" aria-pressed="true" data-en="Beyond">拓展</button>
+        <button type="button" class="hl phrase" data-pen="phrase" aria-pressed="true" data-en="Phrases">短语</button>
+        <span class="hint" data-en="Click a colour to put that pen away">点颜色，可以收起那支笔</span>
+      </div>
+      <div class="text">
+        <p class="en" lang="en">When the power went out, nobody <mark class="hl ext">panicked</mark>. My grandmother lit a candle, <mark class="hl phrase">pulled out</mark> an old radio, and told us that patience is a skill worth practising. It <mark class="hl phrase">turned out</mark> to be the most <mark class="hl ielts">memorable</mark> evening of the whole summer.</p>
+        <p class="zh" lang="zh-CN">停电的时候，谁也没有慌。外婆点上一支蜡烛，翻出一台旧收音机，对我们说，耐心是一项值得练习的本领。结果，那成了整个夏天最难忘的一晚。</p>
+        <p class="mine" lang="zh-CN" data-en="turn out to be … = in the end it was … I can use this in my essay!">turn out to be …… 原来是……，作文里可以用！</p>
+      </div>
+      <dl class="margin" lang="zh-CN">
+        <div><dt><span class="hl phrase">pull out</span></dt><dd>拿出，掏出</dd></div>
+        <div><dt><span class="hl phrase">turn out</span></dt><dd>结果是，原来是</dd></div>
+        <div><dt><span class="hl ielts">memorable</span> <span class="ipa">/ˈmemərəbl/</span></dt><dd>adj. 值得纪念的，难忘的</dd></div>
+      </dl>
+    </figure>
+
+    <section class="what">
+      <h2 data-en="What you get">你会得到什么</h2>
+      <ul>
+        <li><strong data-en="Sentence-by-sentence translation">逐句对照的译文</strong><span data-en="Uses the site's own subtitles when there are any. Otherwise your computer transcribes and translates the video.">有字幕就用网站的字幕，没有就由你的电脑听写和翻译。</span></li>
+        <li><strong data-en="Colours by level">按级别标颜色</strong><span data-en="CET-4, CET-6, IELTS/TOEFL and GRE words, plus phrases and sentence patterns, each explained in the margin.">四级、六级、雅思/托福、GRE 单词，加上短语和句型，旁边就有解释。</span></li>
+        <li><strong data-en="Your own notes">你自己的笔记</strong><span data-en="Write under any paragraph or at the end. Saved automatically.">每一段下面和文末都能写，自动保存。</span></li>
+        <li><strong data-en="Word file and narration">Word 和朗读</strong><span data-en="Export everything to Word with the same colours, and download the English as MP3.">一键导出同样带颜色的 Word，还能下载英文朗读 MP3。</span></li>
+      </ul>
+    </section>
+
+    <section id="download">
+      <h2 data-en="Download">下载</h2>
+      <p class="hint" data-en="Version {{version}}. The computer must be 64-bit.">版本 {{version}}，需要 64 位电脑。</p>
+
+      <article class="os" id="windows">
+        <h3>Windows</h3>
+        <div>
+          <p><a class="get" href="/download/{{windows-x64.name}}"><span data-en="Installer for Windows 10 and 11">Windows 10 / 11 安装程序</span> <small>{{windows-x64.mb}} MB</small></a></p>
+          <p data-en="One installer for Intel and AMD processors.">Intel 和 AMD 处理器用同一个安装程序。</p>
+          <details><summary data-en="If Windows shows “Windows protected your PC”">如果弹出“Windows 已保护你的电脑”</summary>
+            <p data-en="Click “More info”, then “Run anyway”. Windows shows this for every app without a paid signing certificate, and ours does not have one yet. If your browser holds the download back, choose “Keep”.">点“更多信息”，再点“仍要运行”。没有购买签名证书的软件都会这样提示，我们目前还没有证书。如果浏览器拦下了下载，请选“保留”。</p></details>
+        </div>
+      </article>
+
+      <article class="os" id="mac">
+        <h3>Mac</h3>
+        <div>
+          <p data-en="Needs macOS 13 or later. The easiest way is to open Terminal and paste this line:">需要 macOS 13 或更新的系统。最省事的办法：打开“终端”，粘贴这一行：</p>
+          <div class="command"><code>curl -fsSL https://englishstudy.roboticsainz.com/install.sh | sh</code><button type="button" data-copy data-en="Copy">复制</button></div>
+          <p data-en="It picks the right version for your Mac. You can also download it yourself:">它会自动选对适合你这台 Mac 的版本。也可以自己下载：</p>
+          <p class="gets"><a class="get" href="/download/{{macos-arm64.name}}"><span data-en="Apple chip (M1 and later)">苹果芯片（M1 及以后）</span> <small>{{macos-arm64.mb}} MB</small></a>
+             <a class="get" href="/download/{{macos-x64.name}}"><span data-en="Intel chip">Intel 芯片</span> <small>{{macos-x64.mb}} MB</small></a></p>
+          <details><summary data-en="If the downloaded app won't open">如果自己下载的打不开</summary>
+            <p data-en="Drag English Study to Applications and double-click it once. When macOS says it can't verify the app, open System Settings, Privacy & Security, scroll down and click “Open Anyway”. This is because the app is not signed with a paid Apple certificate. The Terminal line above avoids this step.">把 English Study 拖进“应用程序”，先双击一次。macOS 提示无法验证时，打开“系统设置”里的“隐私与安全性”，往下滚动，点“仍要打开”。这是因为软件没有购买苹果的签名证书。用上面那行命令安装就不会遇到。</p></details>
+        </div>
+      </article>
+
+      <article class="os" id="linux">
+        <h3>Linux</h3>
+        <div>
+          <p data-en="For Ubuntu 22.04, Debian 12 or newer, and recent Fedora. Paste this in a terminal:">适用于 Ubuntu 22.04、Debian 12 以上，以及较新的 Fedora。在终端里粘贴：</p>
+          <div class="command"><code>curl -fsSL https://englishstudy.roboticsainz.com/install.sh | sh</code><button type="button" data-copy data-en="Copy">复制</button></div>
+          <p class="gets"><a class="get" href="/download/{{linux-x64.name}}"><span>x64 (Intel / AMD)</span> <small>{{linux-x64.mb}} MB</small></a>
+             <a class="get" href="/download/{{linux-arm64.name}}"><span>ARM64</span> <small>{{linux-arm64.mb}} MB</small></a></p>
+          <p class="hint" data-en="The ARM64 version always translates on the processor.">ARM64 版的离线翻译只用处理器。</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="hardware">
+      <h2 data-en="Which computers it runs on">什么电脑能用</h2>
+      <p data-en="No graphics card is required. If you have one that helps, the app finds it and uses it.">没有独立显卡也能用。有合适的显卡，程序会自动用上。</p>
+      <div class="scroll"><table>
+        <thead><tr><th data-en="Your computer">你的电脑</th><th data-en="Offline translation">离线翻译</th><th data-en="Transcribing videos without subtitles">听写没有字幕的视频</th></tr></thead>
+        <tbody>
+          <tr><th data-en="NVIDIA graphics">NVIDIA 显卡</th><td data-en="Graphics card">用显卡</td><td data-en="Graphics card if the CUDA 12 toolkit is installed, otherwise processor">装有 CUDA 12 时用显卡，否则用处理器</td></tr>
+          <tr><th data-en="AMD or Intel Arc graphics">AMD 或 Intel Arc 显卡</th><td data-en="Graphics card">用显卡</td><td data-en="Processor">用处理器</td></tr>
+          <tr><th data-en="Mac with Apple chip">苹果芯片 Mac</th><td data-en="Graphics (Metal)">用显卡（Metal）</td><td data-en="Processor">用处理器</td></tr>
+          <tr><th data-en="Built-in graphics or none, Intel Mac">核显、无显卡、Intel Mac</th><td data-en="Processor">用处理器</td><td data-en="Processor">用处理器</td></tr>
+        </tbody>
+      </table></div>
+      <p class="hint" data-en="{{tested.en}}">{{tested.zh}}</p>
+    </section>
+
+    <section class="faq">
+      <h2 data-en="Good to know">常见问题</h2>
+      <details><summary data-en="Does it need the internet?">需要联网吗？</summary><p data-en="Yes, to read the video and to record the narration. The first time a video has no subtitles, the app downloads a 490 MB speech model. Offline translation is optional and takes another 1.35 GB.">读取视频和合成朗读需要联网。第一次遇到没有字幕的视频时，会下载 490 MB 的语音识别模型。离线翻译是可选的，另需 1.35 GB。</p></details>
+      <details><summary data-en="Where are my notes?">我的笔记存在哪里？</summary><p data-en="Only on your computer, in the app's data folder. Uninstalling keeps them. The text to translate goes to Google unless you install offline translation, and the text to read aloud goes to Microsoft's voice service.">只存在你的电脑里，卸载软件也会保留。没装离线翻译时，待翻译的句子会发给 Google；合成朗读时，英文会发给微软的语音服务。</p></details>
+      <details><summary data-en="Which videos work?">哪些视频能用？</summary><p data-en="English videos that anyone can open. Videos that need a login, a subscription or payment don't work, and some sites block automated reading. Please respect each site's terms and use the notes for your own study.">不用登录就能看的英文视频。需要登录、会员或付费的不行，也有些网站不允许自动读取。请遵守各网站的规定，笔记仅供自己学习使用。</p></details>
+      <details><summary data-en="How do I uninstall it?">怎么卸载？</summary><p data-en="On Windows, use Settings, Apps. On Mac and Linux, run this line:">Windows 在“设置”的“应用”里卸载。Mac 和 Linux 运行这一行：</p><div class="command"><code>curl -fsSL https://englishstudy.roboticsainz.com/install.sh | sh -s -- --uninstall</code><button type="button" data-copy data-en="Copy">复制</button></div></details>
+      <details><summary data-en="How can I check the files?">怎么核对下载的文件？</summary><p data-en="SHA-256 checksums:">SHA-256 校验值：</p><ul class="sums">{{sums}}</ul></details>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://github.com/BennyLinntu/English-Study-Assistant" data-en="Source code (MIT)">源代码（MIT 许可）</a>
+  </footer>
+  <script src="/site.js"></script>
+</body>
+</html>

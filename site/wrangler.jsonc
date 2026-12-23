@@ -1,0 +1,16 @@
+{
+  // 发布：cd site && npx wrangler deploy（需要环境变量 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID）
+  "name": "englishstudy",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "englishstudy.roboticsainz.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/download/*"],
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true }
+}
