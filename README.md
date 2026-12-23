@@ -24,7 +24,7 @@
 |---|---|---|
 | 🔗 | YouTube, Bilibili, TED, and other sites supported by yt‑dlp | 支持 YouTube、B站、TED，以及 yt‑dlp 支持的其他网站 |
 | 👂 | No subtitles? The audio is transcribed locally (optional install) | 没有字幕也行：本机语音识别听写（可选安装） |
-| 🌏 | Sentence‑by‑sentence translation: the site's own Chinese subtitles first, then a local model, then Google | 逐句翻译：优先用网站自带的中文字幕，其次本地模型，最后 Google 翻译 |
+| 🌏 | Sentence‑by‑sentence translation: the site's own Chinese subtitles first, then the offline model, then Google | 逐句翻译：优先用网站自带的中文字幕，其次离线模型，最后 Google 翻译 |
 | 🎨 | Words, phrases and sentence patterns highlighted in colour by level | 单词、短语、句型按级别标颜色 |
 | 🧠 | Automatic study notes: difficulty, outline, patterns | 自动学习笔记：难度、内容脉络、句型 |
 | ✍️ | Your own notes under any paragraph and at the end, saved automatically and included in the Word file | 每段和文末都能写自己的笔记，自动保存，并写进 Word |
@@ -54,7 +54,7 @@ flowchart LR
     A["🔗 Video link"] --> B{"English<br/>subtitles?"}
     B -- yes --> C["🧩 Sentences and<br/>paragraphs"]
     B -- no --> W["👂 Transcribe<br/>faster-whisper"] --> C
-    C --> D["🌏 Translate<br/>site's own → local → Google"]
+    C --> D["🌏 Translate<br/>site's own → offline → Google"]
     D --> E["🎨 Words, phrases, patterns<br/>built-in ECDICT"]
     E --> F["🧠 Study notes"]
     F --> G["🌐 Web reader + my notes"]
@@ -65,7 +65,20 @@ flowchart LR
 
 ---
 
-## 🚀 Quick Start · 快速开始
+## 💾 Desktop App · 桌面版
+
+**https://englishstudy.roboticsainz.com** has ready‑made packages for Windows 10/11, macOS 13+ (Apple chip and Intel) and Linux (x64 and ARM64). Nothing else needs to be installed.
+**https://englishstudy.roboticsainz.com** 提供 Windows 10/11、macOS 13 以上（苹果芯片和 Intel）、Linux（x64 和 ARM64）的安装包，不用再装别的东西。
+
+On macOS and Linux · macOS 和 Linux 也可以用命令安装：
+
+```bash
+curl -fsSL https://englishstudy.roboticsainz.com/install.sh | sh
+```
+
+---
+
+## 🚀 Run from Source · 从源码运行
 
 ### 1. Install dependencies · 安装依赖
 
@@ -92,12 +105,11 @@ Open **http://127.0.0.1:5000**, paste a link and click **Make notes**. The notes
 pip install faster-whisper "av<19"
 ```
 
-**Local translation · 本地翻译**: no rate limits, and it takes the preceding sentences into account. Needs an NVIDIA GPU and about 3.6 GB of disk space. It is used automatically once the model is downloaded. The model is licensed under Apache‑2.0.
-不会被限流，翻译时还会参考上文。需要 NVIDIA 显卡和约 3.6 GB 空间，模型下载好后自动启用。模型采用 Apache‑2.0 许可。
+**Offline translation · 离线翻译**: no rate limits, and it takes the preceding sentences into account. Runs on NVIDIA, AMD and Intel graphics (Vulkan), Apple chips (Metal) or the processor alone. Get the engine, then click **Download** on the home page to fetch the 1.35 GB model.
+不会被限流，翻译时还会参考上文。NVIDIA、AMD、Intel 显卡（Vulkan）和苹果芯片（Metal）都能加速，没有显卡就用处理器。先下载引擎，再在网页首页点「下载」获取 1.35 GB 的模型。
 
 ```bash
-pip install torch "transformers>=4.57"
-hf download tencent/Hy-MT3-1.8B
+python tools/fetch_engine.py
 ```
 
 **Login cookies · 登录 Cookie**: to read subtitles that need a login, export your browser cookies in Netscape format to `cookies.txt` in the project folder. Never share this file; it is git‑ignored.
@@ -169,12 +181,17 @@ english-study-assistant/
 ├── core.py                   # Pipeline shared by web and CLI, plus narration
 ├── sources.py                # Link → English text (subtitles or transcription)
 ├── textproc.py               # Captions → sentences and paragraphs
-├── translator.py             # Local model / Google translation
+├── translator.py             # Offline model / Google translation
+├── models.py                 # Downloads the speech and translation models
 ├── lexicon.py                # Vocabulary, phrases, patterns, colours, study notes
 ├── docx_export.py            # Word document
 ├── get_subtitle&translate.py # Command-line entry point
 ├── data/ecdict_lite.tsv.gz   # Built-in dictionary (trimmed ECDICT)
-├── tools/build_dictionary.py # Rebuilds the dictionary, rarely needed
+├── desktop.py, updater.py    # Desktop app: start, quit, keep yt-dlp current
+├── packaging/                # Locked dependencies, installer script, icons
+├── tools/                    # Build packages, fetch the engine, prepare a release
+├── site/                     # Download site (Cloudflare Worker)
+├── tests/e2e.py              # End-to-end test of an installed package
 ├── static/                   # common.js (中/EN text), home.js, study.js, style.css
 └── templates/                # index.html, study.html
 ```
@@ -189,7 +206,7 @@ Notes made on the web are stored in `outputs/<id>/`; `notes.json` holds what you
 - **Backend** — [Flask](https://flask.palletsprojects.com/)
 - **Video sources** — [`youtube-transcript-api`](https://pypi.org/project/youtube-transcript-api/), [`yt-dlp`](https://github.com/yt-dlp/yt-dlp), Bilibili and TED web pages
 - **Speech recognition** — [`faster-whisper`](https://github.com/SYSTRAN/faster-whisper) (optional)
-- **Translation** — [Hy‑MT3‑1.8B](https://huggingface.co/tencent/Hy-MT3-1.8B) (optional) · [`deep-translator`](https://pypi.org/project/deep-translator/) (free Google Translate)
+- **Translation** — [Hy‑MT3‑1.8B](https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF) on [llama.cpp](https://github.com/ggml-org/llama.cpp) (optional) · [`deep-translator`](https://pypi.org/project/deep-translator/) (free Google Translate)
 - **Dictionary** — [ECDICT](https://github.com/skywind3000/ECDICT) (MIT, built in) · synonyms from [dictionaryapi.dev](https://dictionaryapi.dev/)
 - **Documents** — [`python-docx`](https://python-docx.readthedocs.io/)
 - **Text‑to‑Speech** — [`edge-tts`](https://pypi.org/project/edge-tts/) online voices · [`pyttsx3`](https://pypi.org/project/pyttsx3/) offline fallback

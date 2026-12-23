@@ -75,7 +75,7 @@ def main():
     parser.add_argument("--level", choices=lexicon.WORD_LEVELS, default=core.DEFAULT_LEVEL,
                         help="从哪个级别的单词开始标注")
     parser.add_argument("--engine", choices=("auto", "local", "google"), default="auto",
-                        help="翻译引擎：auto 优先用本地模型，没有就用 Google")
+                        help="翻译引擎：auto 优先用离线模型，没有就用 Google；local 只用离线模型（没有会自动下载）")
     parser.add_argument("--asr", action="store_true", help="忽略字幕，用语音识别重新听写")
     parser.add_argument("--max-keywords", type=int, default=core.MAX_KEYWORDS_PER_PARA,
                         help="每段最多讲解的关键词数量")

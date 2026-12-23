@@ -17,6 +17,5 @@ pyttsx3>=2.90
 # ---- 以下体积较大，按需单独安装（见 README） ----
 # 语音识别，给没有字幕的视频用。首次使用自动下载约 484 MB 的模型：
 #     pip install faster-whisper "av<19"
-# 本地翻译模型，需要 NVIDIA 显卡，模型约 3.6 GB：
-#     pip install torch "transformers>=4.57"
-#     hf download tencent/Hy-MT3-1.8B
+# 离线翻译，有没有显卡都行。先取引擎，再到网页首页点「下载」获取 1.35 GB 的模型：
+#     python tools/fetch_engine.py
