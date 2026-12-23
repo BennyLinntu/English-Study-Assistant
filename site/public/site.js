@@ -30,7 +30,7 @@ function show() {
     main.textContent = w.get({ windows: "Windows", mac: "Mac", linux: "Linux" }[system]);
     const file = box.querySelector(".get");
     main.href = system === "windows" ? file.getAttribute("href") : `#${system}`;
-    note.textContent = system === "windows" ? file.textContent.replace(/\s+/g, " ").trim() : w.mac;
+    note.textContent = system === "windows" ? [...file.children].map((n) => n.textContent).join(lang === "zh" ? "，" : ", ") : w.mac;
   }
 }
 

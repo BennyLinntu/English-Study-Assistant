@@ -22,7 +22,8 @@ a { color: var(--pen); }
 .lang button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
 
 main { max-width: 1080px; margin: 0 auto; padding: 36px 28px 72px; }
-h1 { font-size: clamp(30px, 4.6vw, 50px); line-height: 1.25; letter-spacing: -.01em; max-width: 17em; text-wrap: balance; }
+h1 { font-size: clamp(25px, 6.9vw, 50px); line-height: 1.25; letter-spacing: -.01em; max-width: 17em; text-wrap: balance; }
+:lang(zh) h1 { word-break: keep-all; overflow-wrap: anywhere; }
 h2 { font-size: 26px; line-height: 1.35; margin-bottom: 14px; }
 .lead { margin-top: 18px; font-size: 18px; max-width: 40em; }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 26px; }
@@ -63,7 +64,7 @@ section:not(.hero) { margin-top: 72px; }
 .get small { font-weight: 400; color: var(--soft); }
 .gets { display: flex; flex-wrap: wrap; gap: 12px; }
 .command { display: flex; align-items: stretch; background: var(--ink); color: #fff; border-radius: 5px; max-width: 720px; }
-.command code { flex: 1; min-width: 0; overflow-x: auto; padding: 12px 16px; font: 14px/1.6 ui-monospace, Consolas, Menlo, monospace; white-space: nowrap; }
+.command code { flex: 1; min-width: 0; padding: 12px 16px; font: 14px/1.6 ui-monospace, Consolas, Menlo, monospace; overflow-wrap: anywhere; }
 .command button { border: 0; border-left: 1px solid rgba(255, 255, 255, .2); background: none; color: #fff; padding: 0 18px; font-size: 14px; white-space: nowrap; }
 .command button:hover { background: rgba(255, 255, 255, .1); }
 .command :focus-visible { outline-color: #fff; outline-offset: -3px; }

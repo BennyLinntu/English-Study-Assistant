@@ -111,8 +111,9 @@ def update():
                     _add_wheel(_pypi("yt-dlp-ejs", m.group(1)), staging)
                     break
             subprocess.run([sys.executable, "-I", "-B", "-c",
-                            "import sys; sys.path.insert(0, sys.argv[1]); import yt_dlp; "
-                            "assert yt_dlp.__file__.startswith(sys.argv[1]); yt_dlp.YoutubeDL({'quiet': True}).close()",
+                            "import os, sys; sys.path.insert(0, sys.argv[1]); import yt_dlp; "
+                            "assert os.path.samefile(yt_dlp.__path__[0], os.path.join(sys.argv[1], 'yt_dlp')); "
+                            "yt_dlp.YoutubeDL({'quiet': True}).close()",
                             staging], check=True, timeout=120, stdin=subprocess.DEVNULL, capture_output=True,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             shutil.rmtree(final, ignore_errors=True)

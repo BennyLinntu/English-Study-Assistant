@@ -240,7 +240,10 @@ def build_engine_from_source(dest):
 
 
 def _build_engine_linux_arm(src, out, dest):
-    """只用 CPU；树莓派到服务器各档指令集各编一份，运行时自动挑。"""
+    """只用 CPU；树莓派到服务器各档指令集各编一份，运行时自动挑。
+
+    必须用 GCC 12：GCC 11 会把带 i8mm 的两档编错，译出来是乱码（在 Neoverse N2 上逐档实测过）。
+    """
     cmake = os.path.join(src, "ggml", "src", "CMakeLists.txt")
     with open(cmake, encoding="utf-8") as fh:
         text = fh.read()
@@ -249,6 +252,7 @@ def _build_engine_linux_arm(src, out, dest):
     run("cmake", "-S", src, "-B", out, "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_SHARED_LIBS=ON", "-DGGML_NATIVE=OFF",
         "-DGGML_BACKEND_DL=ON", "-DGGML_CPU_ALL_VARIANTS=ON", "-DGGML_OPENMP=OFF", "-DLLAMA_OPENSSL=OFF",
         "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF",
+        "-DCMAKE_C_COMPILER=gcc-12", "-DCMAKE_CXX_COMPILER=g++-12",
         "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON", "-DCMAKE_INSTALL_RPATH=$ORIGIN")
     run("cmake", "--build", out, "-j", str(os.cpu_count() or 4), "--target", "llama-server")
     shutil.copytree(os.path.join(out, "bin"), dest, symlinks=True, ignore=fetch_engine._unneeded)

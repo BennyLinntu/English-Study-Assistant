@@ -49,9 +49,11 @@ def latest_txt(found):
 # 只写真正测过的，改动测试范围时同步更新
 TESTED = {
     "zh": "每个版本发布前，我们都会在 Windows、苹果芯片 Mac、Intel Mac、Linux x64 和 Linux ARM64 上真实安装并完整用一遍。"
-          "显卡加速在 NVIDIA 显卡和 Intel 核显上实测过，AMD 显卡还没有实测；显卡用不了时会自动改用处理器。",
+          "显卡加速在 NVIDIA 显卡和 Intel 核显上实测过，苹果芯片只在云端虚拟机上测过，AMD 显卡还没有实测。"
+          "显卡用不了时，程序会自动改用处理器。",
     "en": "Before each release we install and use the app on Windows, Apple-chip Mac, Intel Mac, Linux x64 and Linux ARM64. "
-          "Graphics acceleration has been tested on NVIDIA and Intel built-in graphics, but not yet on AMD. "
+          "Graphics acceleration has been tested on NVIDIA and Intel built-in graphics, on Apple chips only in a "
+          "virtual machine, and not yet on AMD. "
           "If the graphics card can't be used, the app switches to the processor.",
 }
 
