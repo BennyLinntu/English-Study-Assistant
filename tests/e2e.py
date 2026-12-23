@@ -143,6 +143,10 @@ finally:
     text = open(log, encoding="utf-8", errors="replace").read()
     check("日志里没有异常", "Traceback" not in text)
     print("----- app.log (last 60 lines) -----\n" + "\n".join(text.splitlines()[-60:]))
+    log = os.path.join(os.environ["STUDY_DATA"], "logs", "translate-engine.log")
+    if os.path.isfile(log):
+        print("----- translate-engine.log -----\n" +
+              "\n".join(open(log, encoding="utf-8", errors="replace").read().splitlines()[:80]))
 
 print("\n" + (f"{len(failures)} FAILED: {failures}" if failures else "ALL PASSED"))
 sys.exit(bool(failures))

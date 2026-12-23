@@ -329,6 +329,12 @@ def _load_youtube(ref, target_lang):
             _load_with_ytdlp(ref, src, target_lang)
         except Exception as exc:  # noqa: BLE001
             _dbg("yt-dlp failed:", exc)
+            if "not a bot" in str(exc):
+                raise SourceError("YouTube 暂时拒绝了你现在的网络，常见于 VPN、公司或学校网络。"
+                                  "请换一个网络或 VPN 线路，或过一会儿再试。") from exc
+            if re.search("private video|video (is )?unavailable|been removed|members-only|confirm your age|not available in your country",
+                         str(exc), re.I):
+                raise SourceError("YouTube 打不开这个视频：可能是私享、已删除、仅会员可看，或有年龄、地区限制。") from exc
     return src
 
 
@@ -527,7 +533,7 @@ def _transcribe(url, progress, max_words=0):
         try:
             path, info = _download_audio(url, tmp, progress)
         except Exception as exc:  # noqa: BLE001
-            detail = re.sub(r"\x1b\[[\d;]*m|^ERROR: ", "", str(exc).splitlines()[0])[:160]
+            detail = re.sub(r"\x1b\[[\d;]*m", "", str(exc).splitlines()[0]).removeprefix("ERROR: ")[:160]
             hint = f"网站拒绝了下载，{updater.advice()}。" if "403" in detail else "请稍后重试。"
             raise SourceError(f"没能下载这个视频的音频，无法听写。{hint}（{detail}）") from exc
 

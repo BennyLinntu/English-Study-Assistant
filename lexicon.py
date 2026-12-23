@@ -247,10 +247,12 @@ class Lexicon:
         self.derived = set()       # 有独立词条，但应按原形理解的变形
         self.phrases = defaultdict(list)   # 首词 -> [tokens, ...]，长的在前
         self.phrase_zh = {}
-        own_lemma = {}
+        own_lemma, claims = {}, defaultdict(set)
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             for line in fh:
                 kind, w, ph, zh, en, tags, rank, exchange = line.rstrip("\n").split("\t")
+                if w in ("lve", "rve"):        # 词典里的杂质，会冒充 live、rive 的原形
+                    continue
                 if kind == "p":
                     if w not in _PHRASE_SKIP:
                         self.phrase_zh[w] = _tidy_zh(zh)
@@ -268,12 +270,21 @@ class Lexicon:
                     if code == "0" and form and form != w:
                         own_lemma[w] = form
                     elif code in "pdi3rts" and code and form:
-                        self.lemma.setdefault(form, w)
+                        claims[form].add(w)
+        # 同一个变形常有几个词来认领，其中不少是词典里的杂质：scrolling 有 scroll 和 scrol，
+        # panicked 有 panic 和 panick。选最常用的；本身就是别人变形的（ground ← grind）不算数
+        for form in claims.keys() | own_lemma.keys():
+            bases = [b for b in claims[form] | {own_lemma.get(form)}
+                     if b in self.words and b != form and re.search("[aeiouy]", b)]
+            if bases:
+                self.lemma[form] = min(bases, key=lambda b: (
+                    b in own_lemma, form not in (b + "s", b + "es"), self.words[b][3] == "ext",
+                    self.words[b][4] or 10 ** 9, b))
         # “dove” 既是鸽子也是 dive 的过去式：原形更常用时，按原形处理
-        for w, base in own_lemma.items():
+        for w in own_lemma:
+            base = self.lemma.get(w)
             mine, other = self.words[w], self.words.get(base)
-            if other and (mine[3] == "ext" or 0 < other[4] < (mine[4] or 10 ** 9)):
-                self.lemma[w] = base
+            if other and ((mine[3] == "ext" and other[3] != "ext") or 0 < other[4] < (mine[4] or 10 ** 9)):
                 self.derived.add(w)
         self.phrase_zh.update(_PHRASE_ZH)
         for w in self.phrase_zh:

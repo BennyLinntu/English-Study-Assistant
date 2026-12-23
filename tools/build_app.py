@@ -217,7 +217,7 @@ def build_engine_from_source(dest):
         f"-DCMAKE_OSX_DEPLOYMENT_TARGET={MACOS_MIN}", f"-DGGML_METAL={'ON' if arm else 'OFF'}",
         "-DGGML_METAL_EMBED_LIBRARY=ON", "-DGGML_OPENMP=OFF", "-DLLAMA_OPENSSL=OFF", "-DLLAMA_BUILD_TESTS=OFF",
         "-DLLAMA_BUILD_EXAMPLES=OFF", *([] if arm else ["-DGGML_AVX2=ON", "-DGGML_FMA=ON", "-DGGML_F16C=ON", "-DGGML_BMI2=ON"]))
-    run("cmake", "--build", out, "--config", "Release", "-j", "--target", "llama-server")
+    run("cmake", "--build", out, "--config", "Release", "-j", str(os.cpu_count() or 4), "--target", "llama-server")
     os.makedirs(dest)
     shutil.copy2(os.path.join(out, "bin", "llama-server"), dest)
     run("strip", "-x", os.path.join(dest, "llama-server"))
