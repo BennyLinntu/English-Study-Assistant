@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -84,6 +85,15 @@ def wait_for_exit(base):
 os.environ.setdefault("STUDY_DATA", tempfile.mkdtemp(prefix="english-study-test-"))
 print("data:", os.environ["STUDY_DATA"])
 
+# 常用端口被别的程序占着（对方还允许端口复用）：换个端口照样能用
+with socket.socket() as other:
+    other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    other.bind(("127.0.0.1", 47613))
+    other.listen()
+    code, BASE, err = launch("--no-browser")
+    check("端口被占用也能启动", code == 0 and not BASE.endswith(":47613"), f"{BASE} {err}")
+    launch("--quit")
+
 begin = time.time()
 with ThreadPoolExecutor(4) as pool:                 # 用户等不及，连点了四下图标
     results = list(pool.map(lambda _: launch("--no-browser"), range(4)))
@@ -125,6 +135,26 @@ try:
         status, data, _ = call(f"/api/study/{sid}/doc")
         xml = zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml").decode("utf-8")
         check("Word 带颜色和笔记", status == 200 and "E2E 总笔记" in xml and "E2E 段落笔记" in xml and 'w:fill="' in xml)
+
+        # Google 用不了时做出来的笔记没有中文：一键补上，笔记不丢
+        path = os.path.join(os.environ["STUDY_DATA"], "outputs", sid, "study.json")
+        with open(path, encoding="utf-8") as fh:
+            broken = json.load(fh)
+        for p in broken["paragraphs"]:
+            for s in p["sentences"]:
+                s["zh"] = None
+        broken["translated_by"] = []
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(broken, fh, ensure_ascii=False)
+        call(f"/api/study/{sid}/translate", {"engine": "local"})
+        for _ in range(300):
+            fill = get(f"/api/study/{sid}/translate")
+            if fill["status"] != "running":
+                break
+            time.sleep(1)
+        study = get(f"/api/study/{sid}")
+        check("补上缺的译文", fill["status"] == "done" and study["translated_by"] and study["my_notes"]["overall"] == note
+              and all(s["zh"] for p in study["paragraphs"] for s in p["sentences"]), fill)
         check("学过的内容", any(r["id"] == sid and r["has_notes"] for r in get("/api/studies")))
 
     # 2. 自带中英字幕的 TED 演讲

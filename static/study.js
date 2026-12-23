@@ -33,6 +33,7 @@ const sentenceAt = ([p, s]) => study.paragraphs[p].sentences[s];
   $("sheet").hidden = false;
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   if (study.audio_pending) waitForAudio();
+  if (missingCount()) checkFill();
 })();
 
 /* 朗读还在后台合成：显示进度，好了再接上，不打断阅读和正在写的笔记 */
@@ -55,8 +56,59 @@ async function waitForAudio() {
   renderNotices();
 }
 
+/* 还没有译文的句子：说明原因，一键补上，不用重新生成笔记 */
+let fill = null;
+const missingCount = () => study.paragraphs.reduce((n, p) => n + p.sentences.filter((s) => !s.zh).length, 0);
+
+async function checkFill(engine) {
+  try {
+    const resp = await fetch(`${API}/translate`, engine ? {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ engine }),
+    } : {});
+    if (!resp.ok) throw new Error(resp.status);
+    const wasRunning = fill?.status === "running" || engine;
+    fill = await resp.json();
+    if (fill.status === "running") setTimeout(checkFill, 1500);
+    else if (wasRunning) {
+      const fresh = await (await fetch(API)).json();
+      fresh.paragraphs.forEach((p, i) => p.sentences.forEach((s, j) => { study.paragraphs[i].sentences[j].zh = s.zh; }));
+      study.translated_by = fresh.translated_by;
+      closeCard();                        // 只换中文，不重画整页：不打断正在写的笔记
+      $("facts").textContent = t("facts", study);
+      document.querySelectorAll("#paragraphs .text > .zh").forEach((n, i) => n.replaceChildren(...chinese(study.paragraphs[i])));
+      renderNotes();
+    }
+  } catch {
+    if (fill) fill = { ...fill, status: "error", message: t("err_network") };
+  }
+  renderFill();
+}
+
+function renderFill() {
+  const n = missingCount(), box = $("fill");
+  box.hidden = !n || !fill;
+  if (box.hidden) return;
+  if (fill.status === "running") {
+    box.replaceChildren(
+      el("p", {}, t(fill.phase === "download" ? "fill_download" : "fill_translate", fill.percent)),
+      el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: `width:${fill.percent}%` })));
+    return;
+  }
+  const { supported, installed, size } = fill.offline;
+  const google = el("button", { type: "button", class: supported ? "plain" : "primary", onclick: () => checkFill("google") }, t("fill_google"));
+  box.replaceChildren(...[
+    el("p", {}, t("fill_why", n)),
+    fill.message ? el("p", { class: "form-error" }, fill.message) : supported && !installed ? el("p", { class: "hint" }, t("fill_offline_hint")) : null,
+    el("div", { class: "fill-actions" },
+      supported ? el("button", { type: "button", class: "primary", onclick: () => checkFill("local") },
+        installed ? t("fill_now") : t("fill_get", (size / 1e9).toFixed(2))) : null,
+      google),
+  ].filter(Boolean));
+}
+
 function render() {
   closeCard();
+  renderFill();
   $("facts").textContent = t("facts", study);
   renderNotices();
   renderActions();
@@ -134,6 +186,11 @@ function translation(sentence) {
   return sentence.zh || el("span", { class: "missing" }, `［${t("not_translated")}］`);
 }
 
+/* 一段的中文；整段都没有译文时只说一次 */
+function chinese(p) {
+  return p.sentences.some((s) => s.zh) ? p.sentences.map(translation) : [el("span", { class: "missing" }, t("para_untranslated"))];
+}
+
 function timeLabel(seconds) {
   const label = clock(seconds);
   if (!study.embed || study.embed.kind === "ted") return el("span", { class: "time" }, label);
@@ -162,7 +219,7 @@ function renderParagraph(p, i) {
     el("div", { class: "gutter" }, timeLabel(p.start)),
     el("div", { class: "text" },
       el("p", { class: "en", lang: "en" }, p.sentences.map((s, j) => [j ? " " : "", ...markedText(s)]).flat()),
-      el("p", { class: "zh", lang: study.target_lang, title: null }, p.sentences.map(translation)),
+      el("p", { class: "zh", lang: study.target_lang }, chinese(p)),
       el("div", { class: "para-tools" }, listen, addNote),
       noteBox),
     el("div", { class: "margin" }, p.keywords.map((k) => marginNote(k))));

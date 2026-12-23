@@ -141,6 +141,9 @@ def main():
         print("  朗读音频：未生成")
     for notice in study["notices"]:
         print(f"  注意：{notice}")
+    missing = core.untranslated(study)
+    if missing:
+        print(f"  注意：有 {missing} 句还没有译文，多半是连不上 Google 翻译或被限流。可以加 --engine local 用离线翻译。")
 
 
 if __name__ == "__main__":

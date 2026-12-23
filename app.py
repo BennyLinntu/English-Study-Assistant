@@ -81,6 +81,7 @@ def page_info():
 # 任务（后台线程 + 进度）
 # --------------------------------------------------------------------------- #
 _JOBS = {}
+_FILLS = {}                    # 补译文的任务，按资料编号
 _JOBS_LOCK = threading.Lock()
 _NOTES_LOCK = threading.Lock()
 
@@ -109,7 +110,7 @@ def _update_job(job_id, **fields):
 
 def _busy():
     with _JOBS_LOCK:
-        return any(j["status"] in ("queued", "running") for j in _JOBS.values())
+        return any(j["status"] in ("queued", "running") for j in (*_JOBS.values(), *_FILLS.values()))
 
 
 def _run_job(job_id, url, options):
@@ -126,6 +127,30 @@ def _run_job(job_id, url, options):
     except Exception as exc:  # noqa: BLE001
         traceback.print_exc()
         _update_job(job_id, status="error", message=f"处理时出错：{exc}")
+
+
+def _run_fill(study_id, folder, engine):
+    def progress(current, total, message=""):
+        downloading = models.status()["mt"]["downloading"]
+        _update_fill(phase="download" if downloading else "translate",
+                     percent=models.status()["mt"]["percent"] if downloading else int(100 * current / max(1, total)))
+
+    def _update_fill(**fields):
+        with _JOBS_LOCK:
+            _FILLS[study_id].update(fields)
+
+    try:
+        left = core.fill_translation(folder, engine, progress)
+        if left and engine == "google":
+            message = "Google 翻译还是连不上，或仍在限制你的网络。下载离线翻译就不受影响。"
+        else:
+            message = f"还有 {left} 句没能译出来，可以再试一次。" if left else ""
+        _update_fill(status="error" if left else "done", message=message)
+    except (core.SourceError, models.DownloadError) as exc:
+        _update_fill(status="error", message=str(exc))
+    except Exception as exc:  # noqa: BLE001
+        traceback.print_exc()
+        _update_fill(status="error", message=f"处理时出错：{exc}")
 
 
 # --------------------------------------------------------------------------- #
@@ -256,6 +281,8 @@ def quit_app():
 def model_status():
     info = models.status()
     info["mt"]["supported"] = translator.local_supported()
+    if info["mt"]["supported"] and not info["mt"]["installed"]:      # 要不要提醒用户先装离线翻译
+        info["google"] = translator.google_works()
     return jsonify(info)
 
 
@@ -275,13 +302,34 @@ def studies():
 @app.route("/api/study/<study_id>")
 def study_data(study_id):
     folder = _study_dir(study_id)
-    study = _read_json(os.path.join(folder, core.STUDY_FILE))
+    study = core.load_study(folder)
     if not study:
         abort(404)
     study["my_notes"] = _load_notes(folder)
     with _JOBS_LOCK:
         study["audio_pending"] = _JOBS.get(study_id, {}).get("status") == "running"
     return jsonify(study)
+
+
+@app.route("/api/study/<study_id>/translate", methods=["GET", "POST"])
+def fill_translation(study_id):
+    """给没有译文的句子补上中文。POST 开始，GET 查进度。"""
+    folder = _study_dir(study_id)
+    if request.method == "POST":
+        engine = "google" if (request.get_json(silent=True) or {}).get("engine") == "google" else "local"
+        if engine == "local" and not translator.local_supported():
+            engine = "google"
+        if engine == "google":
+            translator.retry_google()
+        with _JOBS_LOCK:
+            if _FILLS.get(study_id, {}).get("status") != "running":
+                _FILLS[study_id] = {"status": "running", "phase": "translate", "percent": 0, "message": ""}
+                threading.Thread(target=_run_fill, args=(study_id, folder, engine), daemon=True).start()
+    mt = models.status()["mt"]
+    with _JOBS_LOCK:
+        state = dict(_FILLS.get(study_id) or {"status": "idle"})
+    return jsonify({**state, "offline": {"supported": translator.local_supported(),
+                                         "installed": mt["installed"], "size": mt["size"]}})
 
 
 @app.route("/api/study/<study_id>/notes", methods=["PUT"])
@@ -308,7 +356,7 @@ def save_notes(study_id):
 @app.route("/api/study/<study_id>/doc")
 def download_doc(study_id):
     folder = _study_dir(study_id)
-    study = _read_json(os.path.join(folder, core.STUDY_FILE))
+    study = core.load_study(folder) or abort(404)
     buf = io.BytesIO()                            # 每次现生成，才能带上最新的笔记
     build_document(study, buf, _load_notes(folder))
     buf.seek(0)

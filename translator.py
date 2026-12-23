@@ -271,6 +271,42 @@ def _within(seconds, fn, *args):
     return value
 
 
+_google = {"works_until": 0.0, "probing": False}
+
+
+def google_works():
+    """现在能不能用 Google 翻译：True / False；还不知道时返回 None，并在后台试一句。"""
+    now = time.time()
+    if now < _google_blocked_until:
+        return False
+    if now < _google["works_until"]:
+        return True
+
+    def probe():
+        global _google_blocked_until
+        try:
+            ok = bool(_translate_google(["Good morning."], "zh-CN", lambda *a: None)[0])
+        except Exception as exc:  # noqa: BLE001
+            _dbg("google probe:", exc)
+            ok = False
+        if ok:
+            _google["works_until"] = time.time() + GOOGLE_COOLDOWN_SECONDS
+        else:
+            _google_blocked_until = max(_google_blocked_until, time.time() + GOOGLE_COOLDOWN_SECONDS)
+        _google["probing"] = False
+
+    if not _google["probing"]:
+        _google["probing"] = True
+        threading.Thread(target=probe, daemon=True).start()
+    return None
+
+
+def retry_google():
+    """用户要求马上再试：不管还在不在冷却时间里。"""
+    global _google_blocked_until
+    _google_blocked_until = 0.0
+
+
 def _translate_google(sentences, target_lang, progress):
     global _google_blocked_until
     from deep_translator import GoogleTranslator

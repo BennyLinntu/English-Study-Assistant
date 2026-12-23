@@ -191,7 +191,7 @@ def serve():
     import updater
     updater.activate()
 
-    from werkzeug.serving import WSGIRequestHandler, make_server
+    from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler, make_server
 
     import app as web
     import translator
@@ -204,6 +204,8 @@ def serve():
     stop = threading.Event()
     web.enable_desktop(instance, stop.set)
 
+    if sys.platform == "win32":                     # Windows 的端口复用会让两个程序占住同一个端口，请求不知道进了谁那里
+        ThreadedWSGIServer.allow_reuse_address = False
     server = None
     for port in (PREFERRED_PORT, 0):                # 端口被别的程序占用时，由系统分配一个
         try:

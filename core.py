@@ -18,11 +18,13 @@ core.py
 """
 
 import asyncio
+import contextlib
 import datetime
 import json
 import os
 import re
 import sys
+import threading
 
 import lexicon
 import sources
@@ -204,11 +206,72 @@ def sanitize_filename(name, fallback="video"):
     return name[:100].strip(" .") or fallback
 
 
+_study_lock = threading.RLock()
+_live = {}                                         # 朗读还在合成的资料；这时补译文要改同一份，否则会被它后来的保存盖掉
+
+
+@contextlib.contextmanager
+def _being_made(study, outdir):
+    key = os.path.abspath(outdir)
+    _live[key] = study
+    try:
+        yield
+    finally:
+        with _study_lock:
+            _live.pop(key, None)
+
+
 def _save_study(study, outdir):
     path = os.path.join(outdir, STUDY_FILE)
-    with open(path + ".tmp", "w", encoding="utf-8") as fh:
-        json.dump(study, fh, ensure_ascii=False, separators=(",", ":"))
-    os.replace(path + ".tmp", path)                # 网页可能正在读，整体替换才不会读到半截
+    with _study_lock:
+        with open(path + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump(study, fh, ensure_ascii=False, separators=(",", ":"))
+        os.replace(path + ".tmp", path)            # 网页可能正在读，整体替换才不会读到半截
+
+
+def _refresh_document(study, path):
+    from docx_export import build_document
+
+    try:
+        build_document(study, path)
+    except OSError as exc:                         # 正用 Word 开着；网页上下载的总是现做的，不受影响
+        _dbg("docx not refreshed:", exc)
+
+
+def load_study(folder):
+    """读取学习资料；读不到返回 None。"""
+    try:
+        with open(os.path.join(folder, STUDY_FILE), encoding="utf-8") as fh:
+            study = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    # 1.0.0 把“没能翻译”写死在提示里，现在按实际情况显示，还可以补译
+    study["notices"] = [n for n in study["notices"] if not re.match(r"有 \d+ 句没能翻译", n)]
+    return study
+
+
+def untranslated(study):
+    return sum(1 for p in study["paragraphs"] for s in p["sentences"] if not s.get("zh"))
+
+
+def fill_translation(folder, engine="auto", progress=None):
+    """给已经做好的笔记补上缺的译文；返回还缺几句。你写的笔记在另一个文件里，不受影响。"""
+    study = load_study(folder)
+    todo = [(i, j, s["en"]) for i, p in enumerate(study["paragraphs"])
+            for j, s in enumerate(p["sentences"]) if not s.get("zh")]
+    if not todo:
+        return 0
+    texts, used = translator.translate_sentences([en for _, _, en in todo], study["target_lang"], engine, progress)
+    with _study_lock:
+        study = _live.get(os.path.abspath(folder)) or load_study(folder)
+        for (i, j, _), text in zip(todo, texts):
+            if text:
+                study["paragraphs"][i]["sentences"][j]["zh"] = text
+        study["translated_by"] += [name for key in ("native", "local", "google") if key in used
+                                   for name in [translator.ENGINE_NAMES[key]] if name not in study["translated_by"]]
+        _save_study(study, folder)
+        _refresh_document(study, os.path.join(folder, sanitize_filename(study["title"]) + ".docx"))
+        return untranslated(study)
 
 
 def _translate_entries(entries, target_lang, engine):
@@ -273,12 +336,6 @@ def process_video(url, *, base_dir=None, outdir=None,
         used |= engines
         for s, text in zip(todo, texts):
             s["zh"] = text
-    failed = sum(1 for s in sentences if not s["zh"])
-    if failed:
-        notices.append(f"有 {failed} 句没能翻译（Google 翻译连不上或在限流），已在文中标出，可以过一会儿重新生成。"
-                       + ("在首页下载离线翻译后就不受影响。"
-                          if translator.local_supported(target_lang) and not translator.local_available(target_lang)
-                          else ""))
     progress("translate", 1, 1, "翻译完成")
 
     # --- 关键词 / 短语 / 句型 / 笔记 ---
@@ -322,39 +379,42 @@ def process_video(url, *, base_dir=None, outdir=None,
     docx_path = os.path.join(outdir, f"{safe_title}.docx")
     audio_path = os.path.join(outdir, f"{safe_title}.{'wav' if offline_tts else 'mp3'}")
 
-    # --- 先保存文字部分：朗读要等在线服务，长视频可能好几分钟 ---
-    progress("document", 0, 1, "生成 Word 文档")
-    build_document(study, docx_path)
-    _save_study(study, outdir)
-    progress("ready", 1, 1, "笔记可以看了")
+    with _being_made(study, outdir):
+        # --- 先保存文字部分：朗读要等在线服务，长视频可能好几分钟 ---
+        progress("document", 0, 1, "生成 Word 文档")
+        with _study_lock:
+            build_document(study, docx_path)
+            _save_study(study, outdir)
+        progress("ready", 1, 1, "笔记可以看了")
 
-    # --- 朗读 ---
-    made_audio = False
-    if make_audio:
-        progress("audio", 0, 1, "合成朗读")
-        try:
-            if offline_tts:
-                if not has_module("pyttsx3"):
-                    raise RuntimeError("未安装 pyttsx3（pip install pyttsx3）")
-                generate_tts_offline("\n".join(s["en"] for s in sentences), audio_path)
-            else:
-                if not has_module("edge_tts"):
-                    raise RuntimeError("未安装 edge-tts（pip install edge-tts）")
-                study["voice"] = generate_tts_edge(
-                    paragraphs, voice, audio_path, rate=rate, pitch=pitch,
-                    progress=lambda c, t: progress("audio", c, t, f"合成朗读 {c}/{t} 段"))
-                if study["voice"] != voice:
-                    notices.append(f"所选嗓音这次没有及时响应，朗读改用了 {study['voice']}。")
-            made_audio = True
-        except Exception as exc:  # noqa: BLE001
-            _dbg("audio failed:", exc)
-            if os.path.exists(audio_path):
-                os.remove(audio_path)              # 不留下只有一半的音频
-            notices.append(f"朗读音频没有生成成功：{exc}")
-            progress("audio", 1, 1, f"朗读音频生成失败：{exc}")
-        study["audio_file"] = os.path.basename(audio_path) if made_audio else None
-        build_document(study, docx_path)           # 补上音频信息
-        _save_study(study, outdir)
+        # --- 朗读 ---
+        made_audio = False
+        if make_audio:
+            progress("audio", 0, 1, "合成朗读")
+            try:
+                if offline_tts:
+                    if not has_module("pyttsx3"):
+                        raise RuntimeError("未安装 pyttsx3（pip install pyttsx3）")
+                    generate_tts_offline("\n".join(s["en"] for s in sentences), audio_path)
+                else:
+                    if not has_module("edge_tts"):
+                        raise RuntimeError("未安装 edge-tts（pip install edge-tts）")
+                    study["voice"] = generate_tts_edge(
+                        paragraphs, voice, audio_path, rate=rate, pitch=pitch,
+                        progress=lambda c, t: progress("audio", c, t, f"合成朗读 {c}/{t} 段"))
+                    if study["voice"] != voice:
+                        notices.append(f"所选嗓音这次没有及时响应，朗读改用了 {study['voice']}。")
+                made_audio = True
+            except Exception as exc:  # noqa: BLE001
+                _dbg("audio failed:", exc)
+                if os.path.exists(audio_path):
+                    os.remove(audio_path)              # 不留下只有一半的音频
+                notices.append(f"朗读音频没有生成成功：{exc}")
+                progress("audio", 1, 1, f"朗读音频生成失败：{exc}")
+            study["audio_file"] = os.path.basename(audio_path) if made_audio else None
+            with _study_lock:
+                _save_study(study, outdir)
+                _refresh_document(study, docx_path)    # 补上音频信息
     progress("done", 1, 1, "完成")
 
     return {

@@ -12,7 +12,7 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
 
-    const name = decodeURIComponent(url.pathname.slice("/download/".length));
+    const name = url.pathname.slice("/download/".length);      // 文件名只有字母、数字、点和横线，不需要解码
     const file = Object.hasOwn(manifest.files, name) ? manifest.files[name] : null;
     if (!file) {
       // 旧版本的链接：带用户去下载页拿新版

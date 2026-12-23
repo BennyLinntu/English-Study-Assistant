@@ -139,7 +139,7 @@ def _translation(par, sentence, size, color=SOFT):
     if sentence.get("zh"):
         _run(par, sentence["zh"], size=size, color=color)
     else:
-        _run(par, "［这句没能翻译］", size=size, color=RGBColor(0xB4, 0x23, 0x18))
+        _run(par, "［这句还没有译文］", size=size, color=RGBColor(0xB4, 0x23, 0x18))
 
 
 def _entry_line(doc, e, colors, indent=0.6):
@@ -163,7 +163,9 @@ def _write_header(doc, study, colors):
     if study.get("audio_file"):
         facts.append(f"朗读音频：{study['audio_file']}")
     _run(_par(doc, after=6), "    ".join(facts), size=9, color=SOFT)
-    for text in study["notices"]:
+    missing = sum(1 for p in study["paragraphs"] for s in p["sentences"] if not s.get("zh"))
+    notices = [f"有 {missing} 句还没有译文。在笔记网页上补全后重新下载 Word 即可。"] if missing else []
+    for text in notices + study["notices"]:
         _run(_par(doc, after=2), f"注意：{text}", size=9, color=SOFT)
 
     present = {e["category"] for e in study["entries"].values()}
@@ -190,8 +192,11 @@ def _write_paragraphs(doc, study, notes, colors):
                 _run(p, " ", size=12)
             _marked_text(p, s, entries, colors, 12)
         p = _par(doc, after=5, spacing=1.3)
-        for s in para["sentences"]:
-            _translation(p, s, 10.5)
+        if any(s.get("zh") for s in para["sentences"]):
+            for s in para["sentences"]:
+                _translation(p, s, 10.5)
+        else:
+            _run(p, "［这一段还没有译文］", size=10.5, color=RGBColor(0xB4, 0x23, 0x18))
 
         for key in para["keywords"]:
             _entry_line(doc, entries[key], colors)

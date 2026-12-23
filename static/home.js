@@ -68,7 +68,10 @@ async function poll(jobId, misses = 0) {
 function setBusy(busy) {
   $("genBtn").disabled = busy;
   $("progress").hidden = !busy;
-  if (busy) $("formError").hidden = true;
+  if (busy) {
+    $("formError").hidden = true;
+    $("progress").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
 }
 
 function fail(message) {
@@ -99,7 +102,7 @@ function renderRecent() {
 }
 
 /* 离线翻译：没装时说明用途并给出下载按钮，装好后就不再占地方 */
-let offline = null, offlineTimer = null, sawDownload = false;
+let offline = null, offlineTimer = null, sawDownload = false, googleWorks = null, googleChecks = 0;
 
 function renderOffline() {
   if (!offline) return;
@@ -110,14 +113,22 @@ function renderOffline() {
   $("offlineFill").style.width = `${percent}%`;
   $("offlineText").textContent = installed ? t("offline_ready")
     : downloading ? t("offline_busy", percent)
-    : error || t("offline_offer", (size / 1e9).toFixed(2));
+    : error || t(googleWorks === false ? "offline_needed" : "offline_offer", (size / 1e9).toFixed(2));
+  const urgent = googleWorks === false && !installed;
+  $("offline").classList.toggle("urgent", urgent);
+  if (urgent) $("genForm").before($("offline"));            // 会直接影响结果，放到输入框上面
   $("offlineText").classList.toggle("form-error", Boolean(error) && !downloading && !installed);
 }
 
 async function checkOffline() {
   clearTimeout(offlineTimer);
-  try { offline = (await (await fetch("/api/models")).json()).mt; } catch { return; }
+  try {
+    const info = await (await fetch("/api/models")).json();
+    offline = info.mt;
+    googleWorks = info.google ?? null;
+  } catch { return; }
   if (offline.downloading) { sawDownload = true; offlineTimer = setTimeout(checkOffline, 1500); }
+  else if (googleWorks === null && offline.supported && !offline.installed && googleChecks++ < 15) offlineTimer = setTimeout(checkOffline, 2000);
   renderOffline();
 }
 
