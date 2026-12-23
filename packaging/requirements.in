@@ -1,0 +1,12 @@
+# 安装包自带的依赖。改动后重新生成各平台的锁定文件：
+#     python tools/build_app.py --lock
+youtube-transcript-api>=1.0.0
+yt-dlp[default,curl-cffi]
+deno
+deep-translator>=1.11.4
+python-docx>=1.1.0
+requests
+Flask>=3.0.0
+edge-tts>=7.0.0
+faster-whisper>=1.2.0
+av<19                             # 19 去掉了 faster-whisper 要用的参数

@@ -1,0 +1,121 @@
+# 在五种真实的电脑上制作安装包，按用户的方式装好，再完整用一遍。
+name: build
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths-ignore: ["**.md", "site/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x64, os: windows-latest }
+          - { target: macos-arm64, os: macos-15 }
+          - { target: macos-x64, os: macos-15-intel }
+          - { target: linux-x64, os: ubuntu-22.04 }
+          - { target: linux-arm64, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build tools
+        run: python -m pip install uv requests
+
+      - name: Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build
+        run: python tools/build_app.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/EnglishStudy-*
+          compression-level: 0
+          if-no-files-found: error
+
+      # ---------- 像用户那样安装，然后使用 ----------
+      - name: Install and use (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-Item dist\EnglishStudy-*.exe).FullName
+          $app = "$env:LOCALAPPDATA\Programs\EnglishStudy"
+          function Install { $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=setup.log' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { Get-Content setup.log -Tail 60; throw "installer exit code $($p.ExitCode)" } }
+          Install
+          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\English Study.lnk"
+          if (-not (Test-Path $lnk)) { throw 'no Start menu entry' }
+          python tests/e2e.py "$app\runtime\pythonw.exe" -I -B -X utf8 "$app\app\desktop.py"
+          if ($LASTEXITCODE -ne 0) { throw 'e2e failed' }
+
+          Write-Host '--- start from the Start menu, then upgrade while running'
+          $server = "$env:LOCALAPPDATA\EnglishStudy\server.json"
+          Start-Process $lnk
+          foreach ($i in 1..60) { if (Test-Path $server) { break }; Start-Sleep 1 }
+          $old = (Get-Content $server | ConvertFrom-Json).pid
+          New-Item -ItemType Directory "$env:LOCALAPPDATA\EnglishStudy\outputs\keep-me", "$env:LOCALAPPDATA\EnglishStudy\models" -Force | Out-Null
+          Install
+          if (Get-Process -Id $old -ErrorAction SilentlyContinue) { throw 'old version still running after upgrade' }
+
+          Write-Host '--- uninstall'
+          Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 5
+          if (Test-Path "$app\runtime") { Get-ChildItem $app -Recurse | Select-Object -First 20; throw 'files left behind' }
+          if (Test-Path "$env:LOCALAPPDATA\EnglishStudy\models") { throw 'models left behind' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\EnglishStudy\outputs\keep-me")) { throw 'notes were deleted' }
+          Write-Host 'INSTALL, UPGRADE, UNINSTALL OK'
+
+      - name: Install and use (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          python tools/release.py --serve 8765 &
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8765/latest.txt && break; sleep 1; done
+          export ENGLISH_STUDY_SITE=http://127.0.0.1:8765 ENGLISH_STUDY_NO_OPEN=1
+          install() { curl -fsSL "$ENGLISH_STUDY_SITE/install.sh" | sh -s -- "$@"; }
+          install
+          if [ "$RUNNER_OS" = macOS ]; then
+            app="/Applications/English Study.app"; data="$HOME/Library/Application Support/EnglishStudy"
+            exe="$app/Contents/MacOS/EnglishStudy"
+            file "$exe" "$app/Contents/Resources/app/vendor/llama/llama-server"
+            xattr -r "$app" | grep -c quarantine || true
+          else
+            app="$HOME/.local/share/english-study"; data="$HOME/.local/share/english-study-data"; exe="$HOME/.local/bin/english-study"
+          fi
+          python tests/e2e.py "$exe"
+
+          echo "--- start it, then upgrade while running"
+          if [ "$RUNNER_OS" = macOS ]; then open "$app" --args --no-browser; else "$exe" --no-browser; fi
+          for i in $(seq 1 60); do [ -f "$data/server.json" ] && break; sleep 1; done
+          pid=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['pid'])" "$data/server.json")
+          mkdir -p "$data/outputs/keep-me" "$data/models"
+          install
+          if kill -0 "$pid" 2>/dev/null; then echo "old version still running"; exit 1; fi
+          if [ "$RUNNER_OS" = macOS ]; then codesign --verify --deep --strict "$app"; fi
+
+          echo "--- uninstall"
+          install --uninstall
+          [ ! -e "$app" ] && [ ! -e "$data/models" ] && [ -d "$data/outputs/keep-me" ]
+          echo "INSTALL, UPGRADE, UNINSTALL OK"

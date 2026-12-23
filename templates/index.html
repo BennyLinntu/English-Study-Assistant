@@ -3,101 +3,108 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title data-i18n="title">英语学习助手</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <title data-i18n="app_name">英语学习助手</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>:root { {% for c in categories %}--hl-{{ c.key }}: {{ c.color }}; {% endfor %} }</style>
 </head>
-<body>
-  <div class="lang-switch" id="langSwitch">
-    <button type="button" data-lang="zh" class="active">中文</button>
-    <button type="button" data-lang="en">EN</button>
-  </div>
+<body {% if desktop %}data-desktop="{{ version }}" data-site="{{ site }}" {% endif %}class="home">
+  <header class="bar">
+    <span class="brand" data-i18n="app_name">英语学习助手</span>
+    <div class="lang-switch" id="langSwitch">
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="en">English</button>
+    </div>
+    {% if desktop %}<button type="button" class="quit" id="quitBtn" data-i18n="quit">退出</button>{% endif %}
+  </header>
 
-  <main class="wrap">
-    <header class="hero">
-      <div class="logo">🎧📖</div>
-      <h1 data-i18n="title">英语学习助手</h1>
-      <p class="subtitle" data-i18n="subtitle">
-        粘贴 YouTube 链接，一键生成英语学习 Word 文档 ＋ 自然男声朗读，直接下载。
-      </p>
-    </header>
+  <main class="home-main">
+    <h1 data-i18n="headline">粘贴视频链接，&#10;得到一份划好重点的双语笔记</h1>
 
-    <section class="card">
-      <form id="genForm" autocomplete="off">
-        <label class="field-label" for="url" data-i18n="url_label">YouTube 视频链接</label>
-        <div class="url-row">
-          <input type="text" id="url" name="url"
-                 placeholder="https://www.youtube.com/watch?v=..."
-                 data-i18n-placeholder="url_placeholder" required />
-          <button type="submit" id="genBtn" data-i18n="generate">开始生成</button>
+    <!-- 示例：直接展示产出的样子 -->
+    <figure class="specimen" aria-label="示例">
+      <div class="specimen-text">
+        <p class="en" lang="en">He <mark class="hl hl-phrase">turned down</mark> the offer, but the
+          <mark class="hl hl-cet4">remarkable</mark> story <mark class="hl hl-gre">mesmerized</mark> him.</p>
+        <p class="zh">他拒绝了这个提议，但那个非凡的故事让他着了迷。</p>
+      </div>
+      <dl class="specimen-notes">
+        <div><dt><span class="hl hl-phrase">turn down</span></dt><dd>拒绝；调小</dd></div>
+        <div><dt><span class="hl hl-cet4">remarkable</span></dt><dd>adj. 非凡的，值得注意的</dd></div>
+        <div><dt><span class="hl hl-gre">mesmerize</span></dt><dd>vt. 使着迷</dd></div>
+      </dl>
+    </figure>
+
+    <form id="genForm" autocomplete="off" novalidate>
+      <label for="url" data-i18n="url_label">视频链接</label>
+      <div class="url-row">
+        <input type="text" id="url" inputmode="url" spellcheck="false"
+               placeholder="https://" aria-describedby="urlHint formError" />
+        <button type="submit" class="primary" id="genBtn" data-i18n="generate">生成笔记</button>
+      </div>
+      <p class="hint" id="urlHint" data-i18n="url_hint">支持 YouTube、B站、TED 和大多数视频网站。没有字幕的视频会自动听写。</p>
+      <p class="form-error" id="formError" role="alert" hidden></p>
+
+      <details class="options">
+        <summary data-i18n="options">选项</summary>
+        <div class="option-grid">
+          <label><span data-i18n="level_label">从哪个级别开始标颜色</span>
+            <select id="level">
+              {% for c in levels %}
+              <option value="{{ c.key }}" data-zh="{{ c.zh }}" data-en="{{ c.en }}"
+                      {% if c.key == default_level %}selected{% endif %}>{{ c.zh }}</option>
+              {% endfor %}
+            </select></label>
+          <label><span data-i18n="voice_label">朗读嗓音</span>
+            <select id="voice">
+              <option value="en-US-AndrewMultilingualNeural">Andrew（美音）</option>
+              <option value="en-US-BrianMultilingualNeural">Brian（美音）</option>
+              <option value="en-US-GuyNeural">Guy（美音）</option>
+              <option value="en-US-EricNeural">Eric（美音）</option>
+              <option value="en-US-ChristopherNeural">Christopher（美音）</option>
+              <option value="en-US-RogerNeural">Roger（美音）</option>
+              <option value="en-GB-RyanNeural">Ryan（英音）</option>
+              <option value="en-AU-WilliamNeural">William（澳音）</option>
+            </select></label>
+          <label><span data-i18n="engine_label">翻译方式</span>
+            <select id="engine">
+              <option value="auto" data-i18n="engine_auto">自动选择</option>
+              <option value="local" data-i18n="engine_local">只用离线翻译</option>
+              <option value="google" data-i18n="engine_google">只用 Google 翻译</option>
+            </select></label>
+          <label><span data-i18n="preview_label">只处理前几段（0 为全部）</span>
+            <input type="number" id="maxParagraphs" value="0" min="0" step="1" /></label>
+          <label class="check"><input type="checkbox" id="makeAudio" checked />
+            <span data-i18n="audio_label">生成朗读音频</span></label>
+          <label class="check"><input type="checkbox" id="makeKeywords" checked />
+            <span data-i18n="keywords_label">标注单词、短语和句型</span></label>
+          <label class="check"><input type="checkbox" id="forceAsr" />
+            <span data-i18n="asr_label">用语音识别重新听写（字幕没有标点时更准确）</span></label>
         </div>
+      </details>
+    </form>
 
-        <details class="advanced">
-          <summary data-i18n="advanced">高级选项</summary>
-          <div class="adv-grid">
-            <div class="adv-item">
-              <label for="voice" data-i18n="voice_label">朗读嗓音</label>
-              <select id="voice" name="voice">
-                <option value="en-US-AndrewMultilingualNeural">Andrew · 自然沉稳（美音）</option>
-                <option value="en-US-BrianMultilingualNeural">Brian · 温暖自然（美音）</option>
-                <option value="en-US-GuyNeural">Guy · 标准（美音）</option>
-                <option value="en-US-EricNeural">Eric · 成熟（美音）</option>
-                <option value="en-US-ChristopherNeural">Christopher · 磁性（美音）</option>
-                <option value="en-US-RogerNeural">Roger · 清晰（美音）</option>
-                <option value="en-GB-RyanNeural">Ryan · 英音</option>
-                <option value="en-AU-WilliamNeural">William · 澳音</option>
-              </select>
-            </div>
-            <div class="adv-item">
-              <label for="maxParagraphs" data-i18n="preview_label">仅预览前 N 段（0 = 全部）</label>
-              <input type="number" id="maxParagraphs" name="maxParagraphs"
-                     value="0" min="0" step="1" />
-            </div>
-            <div class="adv-item checkbox">
-              <label><input type="checkbox" id="makeAudio" checked />
-                <span data-i18n="audio_label">生成朗读音频</span></label>
-            </div>
-            <div class="adv-item checkbox">
-              <label><input type="checkbox" id="makeKeywords" checked />
-                <span data-i18n="keywords_label">生成关键词讲解</span></label>
-            </div>
-          </div>
-        </details>
-      </form>
-
-      <!-- 进度 -->
-      <div class="progress-area" id="progressArea" hidden>
-        <div class="progress-head">
-          <span id="stageLabel" data-i18n="stage_queued">排队中</span>
-          <span id="percentLabel">0%</span>
-        </div>
-        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-        <p class="progress-detail" id="progressDetail"></p>
-      </div>
-
-      <!-- 结果 -->
-      <div class="result-area" id="resultArea" hidden>
-        <div class="result-check">✓</div>
-        <h2 data-i18n="done_title">生成完成！</h2>
-        <p class="result-title" id="resultTitle"></p>
-        <p class="result-stats" id="resultStats"></p>
-        <div class="downloads" id="downloads"></div>
-        <button type="button" class="again" id="againBtn" data-i18n="again">再来一个</button>
-      </div>
-
-      <!-- 错误 -->
-      <div class="error-area" id="errorArea" hidden>
-        <div class="error-icon">!</div>
-        <p id="errorMsg"></p>
-        <button type="button" class="again" id="retryBtn" data-i18n="retry">重试</button>
-      </div>
+    <section class="offline" id="offline" hidden>
+      <p id="offlineText"></p>
+      <button type="button" id="offlineBtn" data-i18n="offline_get">下载离线翻译</button>
+      <div class="progress-track" id="offlineTrack" hidden><div class="progress-fill" id="offlineFill"></div></div>
     </section>
 
-    <footer class="tips">
-      <span data-i18n="tip">免费服务：Google 翻译 · 免费词典 API · 微软 Edge 在线语音，无需 API Key。</span>
-    </footer>
+    <section class="progress" id="progress" aria-live="polite" hidden>
+      <div class="progress-head"><span id="stageLabel"></span><span id="percentLabel"></span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <p class="hint" id="progressDetail"></p>
+    </section>
+
+    <p class="update" id="update" hidden></p>
+
+    <section class="recent" id="recent" hidden>
+      <h2 data-i18n="recent">学过的内容</h2>
+      <ul id="recentList"></ul>
+    </section>
   </main>
 
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='home.js') }}"></script>
 </body>
 </html>

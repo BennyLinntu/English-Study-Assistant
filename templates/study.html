@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英语学习助手</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body {% if desktop %}data-desktop="{{ version }}" data-site="{{ site }}" {% endif %}class="reader" data-study="{{ study_id }}">
+  <header class="bar">
+    <a class="brand" href="/" data-i18n="app_name">英语学习助手</a>
+    <nav class="bar-links">
+      <a href="#notes" data-i18n="study_notes">学习笔记</a>
+      <a href="#vocab" data-i18n="vocab">词汇表</a>
+      <a href="#mine" data-i18n="my_notes">我的笔记</a>
+    </nav>
+    <div class="lang-switch" id="langSwitch">
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="en">English</button>
+    </div>
+    {% if desktop %}<button type="button" class="quit" id="quitBtn" data-i18n="quit">退出</button>{% endif %}
+  </header>
+
+  <main class="sheet" id="sheet" hidden>
+    <header class="sheet-head">
+      <h1 id="title" lang="en"></h1>
+      <p class="facts" id="facts"></p>
+      <div class="notices" id="notices"></div>
+      <div class="actions" id="actions"></div>
+    </header>
+
+    <div class="toolbar" id="toolbar">
+      <div class="pens" id="pens" role="group" data-i18n-label="pens_label" aria-label="颜色"></div>
+      <div class="views" id="views" role="group" data-i18n-label="views_label" aria-label="显示方式">
+        <button type="button" data-view="both" data-i18n="view_both">双语</button>
+        <button type="button" data-view="cover" data-i18n="view_cover">遮住中文</button>
+        <button type="button" data-view="en" data-i18n="view_en">只看英文</button>
+      </div>
+    </div>
+
+    <div id="paragraphs"></div>
+
+    <section class="part" id="notes">
+      <h2 data-i18n="study_notes">学习笔记</h2>
+      <div id="notesBody"></div>
+    </section>
+
+    <section class="part" id="vocab">
+      <h2 data-i18n="vocab">词汇表</h2>
+      <div id="vocabBody"></div>
+    </section>
+
+    <section class="part mine" id="mine">
+      <h2 data-i18n="my_notes">我的笔记</h2>
+      <p class="hint" data-i18n="my_notes_hint">学到了什么，还有哪里没懂，想把哪句话用起来，都写在这里。会自动保存，也会写进下载的 Word。</p>
+      <textarea id="overall" rows="10" data-i18n-label="my_notes" aria-label="我的笔记"></textarea>
+      <p class="save-state" id="saveState" role="status"></p>
+    </section>
+  </main>
+
+  <p class="load-error" id="loadError" role="alert" hidden></p>
+  <div class="word-card" id="wordCard" role="dialog" aria-modal="false" hidden></div>
+  <aside class="dock" id="dock" hidden>
+    <button type="button" class="dock-close" id="dockClose" data-i18n="close_video">关闭视频</button>
+    <div class="dock-frame" id="dockFrame"></div>
+  </aside>
+  <audio id="audio" preload="none"></audio>
+
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='study.js') }}"></script>
+</body>
+</html>

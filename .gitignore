@@ -12,8 +12,23 @@ venv/
 env/
 ENV/
 
+# ---- Desktop packages, engines and models (built or downloaded) ----
+/build/
+/dist/
+/vendor/
+/models/
+/site/public/chunks/
+/site/public/latest.txt
+/site/public/version.json
+/site/manifest.json
+/site/.wrangler/
+node_modules/
+
 # ---- App runtime output (generated per job) ----
 outputs/
+
+# ---- Login cookies (private) ----
+cookies.txt
 
 # ---- Generated study materials ----
 *.docx

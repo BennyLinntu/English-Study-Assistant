@@ -1,17 +1,22 @@
 # 必需依赖
 youtube-transcript-api>=1.0.0     # 抓取 YouTube 字幕
+yt-dlp[default]>=2026.7.4         # B站等其他网站，以及下载音频；网站常改版，出错时先升级它
 deep-translator>=1.11.4           # 免费 Google 翻译（无需 API Key）
 python-docx>=1.1.0                # 生成 Word 文档
-requests>=2.31.0                  # 调用免费词典 API
+requests>=2.31.0                  # B站 / TED 接口、近义词词典
 
 # 网页版（python app.py）
 Flask>=3.0.0
 
 # 语音朗读（在线男声，推荐；无需 API Key）
-edge-tts>=6.1.9
-
-# 可选：备用字幕抓取方案（当 youtube-transcript-api 被限制时）
-yt-dlp>=2024.1.0
+edge-tts>=7.0.0
 
 # 可选：离线朗读备用方案（--offline-tts，Windows 使用系统 SAPI5 男声）
 pyttsx3>=2.90
+
+# ---- 以下体积较大，按需单独安装（见 README） ----
+# 语音识别，给没有字幕的视频用。首次使用自动下载约 484 MB 的模型：
+#     pip install faster-whisper "av<19"
+# 本地翻译模型，需要 NVIDIA 显卡，模型约 3.6 GB：
+#     pip install torch "transformers>=4.57"
+#     hf download tencent/Hy-MT3-1.8B
